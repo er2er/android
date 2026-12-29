@@ -15,6 +15,7 @@ import android.content.IntentFilter
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.content.res.Resources
+import android.os.Process
 import android.os.StrictMode
 import androidx.annotation.StringRes
 import androidx.lifecycle.Lifecycle
@@ -151,6 +152,9 @@ open class MainApp :
 
     override fun attachBaseContext(base: Context?) {
         super.attachBaseContext(base)
+        // Isolated processes, such as the androidx.pdf renderer, have no access to preferences or accounts.
+        if (Process.isIsolated()) return
+
         initGlobalContext(this)
         initDagger()
         installCrashReporter()
@@ -175,6 +179,11 @@ open class MainApp :
 
     @SuppressFBWarnings("ST")
     override fun onCreate() {
+        if (Process.isIsolated()) {
+            super.onCreate()
+            return
+        }
+
         enableStrictMode()
         preferences.darkThemeMode.setTheme()
         super.onCreate()

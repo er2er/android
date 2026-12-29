@@ -46,4 +46,5 @@
     <item name="player_audio_pager" type="id"/>
     <item name="player_audio_status_bar_background" type="id"/>
     <item name="player_audio_navigation_bar_background" type="id"/>
+    <item name="pdf_search" type="id" />
 </resources>

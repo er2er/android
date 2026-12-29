@@ -407,6 +407,7 @@ dependencies {
     // region UI
     implementation(libs.bundles.ui)
     implementation(libs.browser)
+    implementation(libs.pdf.viewer.fragment)
     // endregion
 
     // region Worker
