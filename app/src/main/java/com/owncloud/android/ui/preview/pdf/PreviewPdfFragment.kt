@@ -7,40 +7,30 @@
  */
 package com.owncloud.android.ui.preview.pdf
 
-import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.Menu
+import android.view.MenuInflater
+import android.view.MenuItem
 import android.view.View
-import android.view.ViewGroup
-import androidx.annotation.VisibleForTesting
-import androidx.fragment.app.Fragment
-import androidx.lifecycle.ViewModelProvider
-import com.google.android.material.snackbar.Snackbar
+import androidx.pdf.PdfDocument
+import androidx.pdf.PdfFeature
+import androidx.pdf.viewer.fragment.PdfViewerFragment
 import com.nextcloud.client.di.Injectable
-import com.nextcloud.client.di.ViewModelFactory
 import com.nextcloud.utils.MenuUtils
-import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.getParcelableArgument
 import com.owncloud.android.R
-import com.owncloud.android.databinding.PreviewPdfFragmentBinding
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.activity.FileDisplayActivity
-import javax.inject.Inject
+import java.io.File
 
 class PreviewPdfFragment :
-    Fragment(),
+    PdfViewerFragment(),
     Injectable {
 
-    @Inject
-    lateinit var vmFactory: ViewModelFactory
-
-    private lateinit var binding: PreviewPdfFragmentBinding
-    private lateinit var viewModel: PreviewPdfViewModel
     private lateinit var file: OCFile
-
-    private var snack: Snackbar? = null
+    private var isSearchSupported = false
 
     companion object {
         private const val ARG_FILE = "FILE"
@@ -53,53 +43,52 @@ class PreviewPdfFragment :
         }
     }
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
-        binding = PreviewPdfFragmentBinding.inflate(inflater)
-        return binding.root
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        file = requireArguments().getParcelableArgument(ARG_FILE, OCFile::class.java)!!
+        setHasOptionsMenu(true)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
-        setupObservers()
-
-        file = requireArguments().getParcelableArgument(ARG_FILE, OCFile::class.java)!!
-        try {
-            viewModel.process(file)
-        } catch (e: SecurityException) {
-            Log_OC.e(this, "onViewCreated: trying to open password protected PDF", e)
-            parentFragmentManager.popBackStack()
-            SnackbarUtil.show(binding.root, R.string.pdf_password_protected)
-        }
+        documentUri = Uri.fromFile(File(file.storagePath))
     }
 
-    private fun setupObservers() {
-        viewModel.pdfRenderer.observe(viewLifecycleOwner) { renderer ->
-            binding.pdfRecycler.adapter = PreviewPdfAdapter(renderer, getScreenWidth()) { page ->
-                viewModel.onClickPage(page)
-            }
-        }
-        viewModel.previewImagePath.observe(viewLifecycleOwner) {
-            it?.let { path ->
-                val intent = Intent(context, PreviewBitmapActivity::class.java).apply {
-                    putExtra(PreviewBitmapActivity.EXTRA_BITMAP_PATH, path)
-                }
-                requireContext().startActivity(intent)
-            }
-        }
+    override fun onLoadDocumentSuccess(document: PdfDocument) {
+        isSearchSupported = document.isFeatureSupported(PdfFeature.SEARCH)
+        Log_OC.d(
+            TAG,
+            "PDF loaded: pages=${document.pageCount} search=$isSearchSupported " +
+                "selection=${document.isFeatureSupported(PdfFeature.TEXT_SELECTION)}"
+        )
+        activity?.invalidateOptionsMenu()
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        viewModel = ViewModelProvider(this, vmFactory)[PreviewPdfViewModel::class.java]
-        setHasOptionsMenu(true)
+    override fun onLoadDocumentError(error: Throwable) {
+        Log_OC.e(TAG, "Could not load PDF", error)
     }
 
-    private fun getScreenWidth(): Int = requireContext().resources.displayMetrics.widthPixels
+    // Keeps the library's annotation button hidden: it hands the file to another app for editing.
+    override fun onRequestImmersiveMode(enterImmersive: Boolean) = Unit
+
+    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
+        menu.add(Menu.NONE, R.id.pdf_search, Menu.NONE, R.string.actionbar_search)
+            .setIcon(R.drawable.ic_search)
+            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
+    }
 
     override fun onPrepareOptionsMenu(menu: Menu) {
         super.onPrepareOptionsMenu(menu)
         MenuUtils.hideAll(menu)
+        if (isSearchSupported) {
+            MenuUtils.showMenuItem(menu.findItem(R.id.pdf_search))
+        }
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        if (item.itemId != R.id.pdf_search) return super.onOptionsItemSelected(item)
+        isTextSearchActive = true
+        return true
     }
 
     override fun onResume() {
@@ -110,9 +99,6 @@ class PreviewPdfFragment :
             parent.updateActionBarTitleAndHomeButton(file)
         }
     }
-
-    @VisibleForTesting
-    fun dismissSnack() {
-        snack?.dismiss()
-    }
 }
+
+private const val TAG = "PreviewPdfFragment"

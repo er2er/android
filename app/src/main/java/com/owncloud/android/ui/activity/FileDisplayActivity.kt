@@ -2539,12 +2539,6 @@ class FileDisplayActivity :
     }
 
     fun startPdfPreview(file: OCFile) {
-        // prefer third party PDF apps
-        if (fileOperationsHelper.canOpenFile(file)) {
-            fileOperationsHelper.openFile(file)
-            return
-        }
-
         replaceLeftFragment(PreviewPdfFragment.newInstance(file), showSortListGroup = false)
         configureToolbarForPreview(file)
         setMainFabVisible(false)

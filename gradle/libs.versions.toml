@@ -35,6 +35,7 @@ fbContribVersion = "7.7.4"
 findsecbugsPluginVersion = "1.14.0"
 firebaseMessagingVersion = "26.0.3"
 fragmentKtxVersion = "1.9.2"
+pdfViewerVersion = "1.0.0-beta01"
 glide = "5.0.10"
 gsonVersion = "2.15.0"
 ical4jVersion = "4.5.0"
@@ -94,6 +95,7 @@ appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appCompatV
 core-ktx = { module = "androidx.test:core-ktx", version.ref = "androidxTestVersion" }
 document-scanning-android-sdk = { module = "com.github.Hazzatur:Document-Scanning-Android-SDK", version.ref = "documentScannerVersion" }
 fragment-ktx = { module = "androidx.fragment:fragment-ktx", version.ref = "fragmentKtxVersion" }
+pdf-viewer-fragment = { module = "androidx.pdf:pdf-viewer-fragment", version.ref = "pdfViewerVersion" }
 preference-ktx = { module = "androidx.preference:preference-ktx", version.ref = "preferenceKtxVersion" }
 exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterfaceVersion" }
 material-icons-core = { module = "androidx.compose.material:material-icons-core", version.ref = "materialIconsCoreVersion" }
